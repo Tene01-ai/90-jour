@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="90 jours">
+<title>90 jours</title>
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef2f6;--card:#fff;--ink:#17263c;--mute:#5b6a80;--ok:#1f7a5c;--no:#c4553d;--line:#ccd5e0;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a2a;--card:#1a273b;--ink:#eaf0f8;--mute:#9fb0c8;--ok:#4cc39a;--no:#ee8a72;--line:#33445e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a2a;--card:#1a273b;--ink:#eaf0f8;--mute:#9fb0c8;--ok:#4cc39a;--no:#ee8a72;--line:#33445e;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font:700 3.2rem/1 Georgia,serif;margin:.5rem 0 0}
+h2{font:700 1.2rem Georgia,serif;margin:1.8rem 0 .6rem}
+p{margin:.3rem 0;color:var(--mute)}
+.box{background:var(--card);border-radius:14px;padding:.4rem 1rem}
+label.h{display:flex;gap:.8rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line)}
+input[type=checkbox]{width:1.6rem;height:1.6rem;flex:none;accent-color:var(--ok)}
+input,textarea,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:.55rem}
+textarea,#jour{width:100%}
+button{cursor:pointer;margin:.3rem .3rem .3rem 0}
+.row{display:flex;gap:.5rem;align-items:center;padding:.8rem 0}
+.row input{width:4.5rem}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#grid button{margin:0;padding:0;aspect-ratio:1;font-size:.8rem}
+#grid .ok{background:var(--ok);border-color:var(--ok);color:var(--card)}
+#grid .no{border:2px solid var(--no);color:var(--no)}
+#grid .sel{outline:3px solid var(--ink)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:.45rem 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="serie">0</h1>
+<p id="resume"></p>
+
+<p id="hl">Préparation du mode hors ligne…</p>
+<h2>Bilan du soir</h2>
+<select id="jour" aria-label="Choisir le jour"></select>
+<p id="etat" aria-live="polite"></p>
+<div class="box"><div id="habits"></div>
+<div class="row">Temps d’écran <input id="eh" type="number" min="0" max="24" inputmode="numeric" aria-label="Heures"> h <input id="em" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> min</div>
+</div>
+
+<h2>Mes 90 jours</h2>
+<div id="grid"></div>
+<p>Vert : réussi. Contour rouge : raté. Chaque ligne va du lundi au dimanche.</p>
+
+<h2>Bilan de la semaine</h2>
+<p id="sem"></p>
+<textarea id="ajust" rows="3" placeholder="Un point à ajuster la semaine prochaine" aria-label="Point à ajuster"></textarea>
+
+<h2>Résumé par mois</h2>
+<div class="box"><table id="mois"></table></div>
+
+<h2>Sauvegarde</h2>
+<p>Les données restent sur cet appareil. Copiez une sauvegarde chaque dimanche.</p>
+<button id="exp">Copier mes données</button><button id="imp">Restaurer</button>
+<textarea id="sauve" rows="3" aria-label="Sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea>
+<p id="msg" aria-live="polite"></p>
+</main>
+<script>
+const KEY='suivi90',$=id=>document.getElementById(id);
+let data={j:{},s:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.j)data=v}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('msg').textContent='Enregistrement impossible sur cet appareil. Copiez vos données.'}}
+const days=[];
+for(let d=new Date(2026,11,28,12);d<=new Date(2027,2,28,12);d.setDate(d.getDate()+1))days.push(new Date(d));
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const fmt=(d,o)=>d.toLocaleDateString('fr-FR',o);
+const today=()=>{const n=new Date();n.setHours(12,0,0,0);return n};
+const sportDay=i=>i%2===0;
+const H=[['nana','1 h concentrée sur Nana Shop, téléphone dans une autre pièce'],['en','20 min d’anglais (livre audio ou vidéo de développement personnel)'],['soir','Dès 21 h : pas de réseaux sociaux, lecture ou apprentissage jusqu’au coucher'],['lit','Couché à 23 h (hier soir)'],['reveil','Levé à 6 h 30'],['sport','Sport'],['lim','J’ai tenu mes limites sur les mauvais contenus']];
+const done=(i,h)=>(h==='sport'&&!sportDay(i))||!!(data.j[key(days[i])]||{})[h];
+const ok=i=>H.every(h=>done(i,h[0]));
+const state=i=>days[i]>today()?'futur':ok(i)?'ok':days[i]<today()?'no':'cours';
+let sel=Math.max(0,days.findIndex(d=>key(d)===key(today())));
+if(today()>days[days.length-1])sel=days.length-1;
+
+function form(){
+ const locked=days[sel]>today(),e=data.j[key(days[sel])]||{};
+ $('jour').value=sel;
+ $('habits').innerHTML=H.map(([h,t])=>{const rest=h==='sport'&&!sportDay(sel);return `<label class="h"><input type="checkbox" data-h="${h}" ${done(sel,h)?'checked':''} ${locked||rest?'disabled':''}><span>${rest?'Sport : jour de repos, compté réussi':t}</span></label>`}).join('');
+ $('eh').value=e.eh??'';$('em').value=e.em??'';
+ $('eh').disabled=$('em').disabled=locked;
+ const w=Math.floor(sel/7);
+ $('ajust').value=data.s[w]||'';
+}
+function stats(){
+ let serie=0,miss=0,total=0;
+ days.forEach((d,i)=>{const s=state(i);if(s==='ok'){serie++;total++;miss=0}else if(s==='no'&&++miss>=2)serie=0});
+ $('serie').textContent=serie;
+ $('resume').textContent=`jour${serie>1?'s':''} dans la série. ${total} réussi${total>1?'s':''} sur ${days.length}.${miss===1?' Un jour raté : réussissez le prochain pour garder la série.':''}`;
+ const s=state(sel);
+ $('etat').textContent=s==='futur'?'Ce jour n’est pas encore arrivé. Début le 28 décembre.':s==='ok'?'Journée réussie.':`${H.filter(h=>done(sel,h[0])).length} sur ${H.length}. Tout doit être coché pour réussir la journée.`;
+ $('grid').innerHTML=days.map((d,i)=>`<button data-i="${i}" class="${state(i)} ${i===sel?'sel':''}" aria-label="${fmt(d,{day:'numeric',month:'long'})}">${d.getDate()}</button>`).join('');
+ const w=Math.floor(sel/7),a=w*7,n=[0,1,2,3,4,5,6].filter(k=>state(a+k)==='ok').length;
+ $('sem').textContent=`Semaine ${w+1}, du ${fmt(days[a],{day:'numeric',month:'short'})} au ${fmt(days[a+6],{day:'numeric',month:'short'})} : ${n} jours réussis sur 7.`;
+ const M={};
+ days.forEach((d,i)=>{if(d>today())return;const m=M[fmt(d,{month:'long',year:'numeric'})]??={n:0,ok:0,t:0,c:0};m.n++;if(ok(i))m.ok++;const e=data.j[key(d)]||{};if(e.eh||e.em){m.t+=60*(+e.eh||0)+(+e.em||0);m.c++}});
+ $('mois').innerHTML='<tr><th>Mois</th><th>Réussis</th><th>Écran moyen</th></tr>'+(Object.entries(M).map(([k,m])=>{const t=m.c?Math.round(m.t/m.c):null;return `<tr><td>${k}</td><td>${m.ok} sur ${m.n}</td><td>${t===null?'non noté':Math.floor(t/60)+' h '+String(t%60).padStart(2,'0')}</td></tr>`}).join('')||'<tr><td colspan="3">Le premier résumé commence le 28 décembre.</td></tr>');
+}
+const entry=()=>data.j[key(days[sel])]??={};
+$('jour').innerHTML=days.map((d,i)=>`<option value="${i}">Jour ${i+1}, ${fmt(d,{weekday:'long',day:'numeric',month:'long'})}</option>`).join('');
+$('jour').onchange=e=>{sel=+e.target.value;form();stats()};
+$('habits').onchange=e=>{entry()[e.target.dataset.h]=e.target.checked;save();stats()};
+['eh','em'].forEach(id=>$(id).oninput=e=>{entry()[id]=e.target.value;save();stats()});
+$('ajust').oninput=e=>{data.s[Math.floor(sel/7)]=e.target.value;save()};
+$('grid').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){sel=+i;form();stats()}};
+$('exp').onclick=()=>{const t=JSON.stringify(data);$('sauve').value=t;$('sauve').select();const f=()=>$('msg').textContent='Sélectionnez le texte et copiez-le dans Notes.';try{navigator.clipboard.writeText(t).then(()=>$('msg').textContent='Données copiées. Collez-les dans Notes.',f)}catch(e){f()}};
+$('imp').onclick=()=>{try{const v=JSON.parse($('sauve').value);if(!v.j||!v.s)throw 0;data=v;save();form();stats();$('msg').textContent='Données restaurées.'}catch(e){$('msg').textContent='Collez d’abord une sauvegarde complète dans le champ.'}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){form();stats()}});
+form();stats();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('hl').textContent='Prête pour le mode hors ligne.').catch(()=>$('hl').textContent='Mode hors ligne indisponible. Vérifiez la connexion et rouvrez.')}else $('hl').textContent='Mode hors ligne indisponible ici.';
+</script>
+</body>
+</html>
